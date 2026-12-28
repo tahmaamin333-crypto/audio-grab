@@ -105,6 +105,10 @@
         if (len && +len > 0) out.length = +len;
       }
     } catch (e) { /* CORS أو الشبكة */ }
+    if (!out.cors && hasNativeFetch()) {
+      var np = nativeProbe(u);
+      if (np) return np;
+    }
     return out;
   }
   function mediaDuration(u, video) {
@@ -149,6 +153,48 @@
       els.formatRow.classList.toggle('hidden', isVid);
     }, 450);
   });
+
+
+  /* ---------- تنزيل من داخل التطبيق (من غير CORS) ---------- */
+  function hasNativeFetch() { return !!(window.NativeFetch && window.NativeFetch.begin); }
+
+  async function nativeFetchBytes(u, j, onProgress) {
+    var head = window.NativeFetch.begin(u);
+    if (typeof head !== 'string' || head.indexOf('ERR:') === 0) {
+      throw new Error('التنزيل من داخل التطبيق فشل: ' + String(head || '').replace('ERR:', ''));
+    }
+    var bits = head.split('|');
+    var total = parseInt(bits[0], 10) || 0;
+    var mime = bits[1] || '';
+    if (!total) throw new Error('التنزيل رجع صفر بايت');
+    var out = new Uint8Array(total);
+    var off = 0, CH = 192 * 1024;
+    while (off < total) {
+      if (j && j.stopped) { try { window.NativeFetch.end(); } catch (e) {} throw new DOMException('stopped', 'AbortError'); }
+      var b64 = window.NativeFetch.chunk(off, Math.min(CH, total - off));
+      if (!b64) break;
+      var bin = atob(b64);
+      for (var i = 0; i < bin.length; i++) out[off + i] = bin.charCodeAt(i);
+      off += bin.length;
+      if (onProgress) onProgress((off / total) * 100, fmtSize(off) + ' من ' + fmtSize(total));
+      await tick(0);
+    }
+    try { window.NativeFetch.end(); } catch (e) {}
+    if (off !== total) throw new Error('التنزيل ناقص: ' + fmtSize(off) + ' من ' + fmtSize(total));
+    return { ab: out.buffer, type: mime, size: total };
+  }
+
+  function nativeProbe(u) {
+    try {
+      var r = window.NativeFetch.head(u);
+      if (typeof r === 'string' && r) {
+        var b = r.split('|');
+        var n = parseInt(b[0], 10);
+        return { type: b[1] || '', length: n > 0 ? n : null, ok: true, cors: false, viaNative: true };
+      }
+    } catch (e) {}
+    return null;
+  }
 
   /* ---------- سحب مع تقدّم ---------- */
   async function fetchBytes(u, j, onProgress) {
@@ -478,7 +524,14 @@
       var isVid = looksVideo(u, p.type);
       if (isVid) {
         setStatus('بننزّل الفيديو زي ما هو...');
-        var got = await fetchBytes(u, job, setProgress);
+        var got;
+        try {
+          got = await fetchBytes(u, job, setProgress);
+        } catch (e) {
+          if (e.name === 'AbortError' || job.stopped) throw e;
+          if (!hasNativeFetch()) throw e;
+          got = await nativeFetchBytes(u, job, setProgress);
+        }
         if (job.stopped) throw new DOMException('stopped', 'AbortError');
         var vtype = got.type || 'video/mp4';
         var vname = nameFromUrl(u, extFromType(vtype));
@@ -500,6 +553,17 @@
           if (e.name === 'AbortError' || job.stopped) throw e;
           buffer = null;
         }
+        if (!buffer && hasNativeFetch()) {
+          try {
+            var nf = await nativeFetchBytes(u, job, setProgress);
+            setStatus('بنفك ترميز الصوت...');
+            buffer = await decode(nf.ab);
+            path = 'native';
+          } catch (e2) {
+            if (e2.name === 'AbortError' || job.stopped) throw e2;
+            buffer = null;
+          }
+        }
         if (!buffer) {
           var r = await realtimeCapture(u, job);
           buffer = r.buffer;
@@ -513,7 +577,7 @@
         if (fmt === 'wav') { blob = encodeWav(buffer); ext = 'wav'; }
         else { blob = await encodeMp3(buffer, 192); ext = 'mp3'; }
         if (job.stopped) throw new DOMException('stopped', 'AbortError');
-        var labels = { direct: 'سحب مباشر', 'realtime-digital': 'تسجيل في الوقت الحقيقي', 'realtime-mic': 'تسجيل من السماعة' };
+        var labels = { direct: 'سحب مباشر', native: 'تنزيل من داخل التطبيق', 'realtime-digital': 'تسجيل في الوقت الحقيقي', 'realtime-mic': 'تسجيل من السماعة' };
         showResult(blob, nameFromUrl(u, ext), 'audio', { duration: buffer.duration, pathLabel: labels[path] || path });
         setStatus('خلص. الملف جاهز للتحميل.', 'ok');
         setProgress(null);
