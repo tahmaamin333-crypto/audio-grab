@@ -147,7 +147,7 @@
       parts.push('<b>' + (isVid ? 'فيديو' : 'ملف صوتي') + '</b>');
       parts.push('الحجم: <b>' + fmtSize(p.length) + '</b>');
       parts.push('المدة: <b>' + fmtDur(dur) + '</b>');
-      if (!p.cors) parts.push('الموقع مش بيسمح بالوصول المباشر — هنستخدم التسجيل في الوقت الحقيقي');
+      if (!p.cors) parts.push(hasNativeFetch() ? 'الموقع مش بيسمح للمتصفح — هنجيب الملف من داخل التطبيق' : 'الموقع مش بيسمح بالوصول المباشر — هنستخدم التسجيل في الوقت الحقيقي');
       els.info.innerHTML = parts.join(' &nbsp;•&nbsp; ');
       els.info.classList.remove('hidden');
       els.formatRow.classList.toggle('hidden', isVid);
