@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<title>سجّل من لينك — صوت وفيديو</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>سجّل من لينك</h1>
+  <p class="sub">حط لينك ملف صوت أو فيديو، وخُد نسخة كاملة تنزّلها على طول.</p>
+</header>
+
+<main>
+  <section class="card">
+    <label for="url">اللينك</label>
+    <div class="row">
+      <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://example.com/song.mp3" autocomplete="off" spellcheck="false">
+      <button id="paste" class="ghost" type="button">لصق</button>
+    </div>
+
+    <div id="info" class="info hidden"></div>
+
+    <div id="formatRow">
+      <label for="format">الصيغة</label>
+      <select id="format">
+        <option value="mp3" selected>MP3 — أصغر حجم</option>
+        <option value="wav">WAV — بدون ضغط</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button id="start" class="primary" type="button">ابدأ</button>
+      <button id="cancel" class="danger hidden" type="button">إيقاف</button>
+    </div>
+
+    <div id="progressWrap" class="hidden">
+      <div class="track"><div id="bar"></div></div>
+      <div class="progressLine"><span id="pct">0%</span><span id="pctNote"></span></div>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="result" class="card hidden">
+    <h2>الملف جاهز</h2>
+    <div id="meta" class="meta"></div>
+    <audio id="player" controls preload="metadata"></audio>
+    <video id="vplayer" class="hidden" controls preload="metadata"></video>
+    <a id="download" class="primary block" download>حمّل الملف</a>
+    <div id="pathNote" class="hint"></div>
+  </section>
+
+  <section class="card">
+    <h2>مكان الحفظ</h2>
+    <label for="folder">اسم الفولدر اللي الملفات بتتحفظ فيه</label>
+    <input id="folder" type="text" dir="ltr" placeholder="AudioGrab" value="AudioGrab">
+    <p class="hint" id="folderHint">بيتحفظ الاختيار وبيتطبق تلقائيًا بعد كده.</p>
+  </section>
+
+  <section class="card small">
+    <h2>إزاي بتشتغل</h2>
+    <p>لو الموقع سامح بالوصول المباشر، بناخد الملف كامل في ثانية وبنحوّله للصيغة اللي اخترتها.</p>
+    <p>لو الموقع قافل الوصول المباشر، بنشغّل الملف ونسمعه في الوقت الحقيقي ونسجّله — يعني الملف ٤ دقايق بياخد ٤ دقايق، والجودة أقل شوية.</p>
+    <p>لينكات الفيديو (mp4/webm) بتنزل زي ما هي من غير إعادة ترميز.</p>
+    <p>الصيغ المتاحة: MP3 وWAV. M4A مش متاح لأن المتصفح بيسجّل Opus جوه حاوية MP4، ومش كل الأجهزة بتقراه.</p>
+    <p class="warn">يوتيوب وتيك توك وفيسبوك مش هيشتغلوا: الصفحة دي بتتعامل مع ملف مباشر، مش منصات بث محمية.</p>
+  </section>
+</main>
+
+<footer>شغال بالكامل على جهازك — مفيش سيرفر ولا مفتاح API.</footer>
+
+<script src="lame.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
